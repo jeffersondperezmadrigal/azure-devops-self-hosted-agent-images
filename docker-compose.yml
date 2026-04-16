@@ -1,0 +1,11 @@
+services:
+  azdo-agent:
+    build: .
+    image: azdo-agent:latest
+    env_file:
+      - agent.env
+    volumes:
+      # Mount the host's Docker socket so the agent can build Docker images
+      - /var/run/docker.sock:/var/run/docker.sock
+    # Restart automatically if the host reboots or the agent crashes
+    restart: always

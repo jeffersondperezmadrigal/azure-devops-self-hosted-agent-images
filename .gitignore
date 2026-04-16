@@ -1,0 +1,2 @@
+# Ignore the agent.env file to prevent committing credentials
+agent.env
