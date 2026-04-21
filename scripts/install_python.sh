@@ -1,6 +1,5 @@
 #!/bin/bash
-set -e
-
+set -euo pipefail
 echo "Installing Python 3 and Pip..."
 
 apt-get update

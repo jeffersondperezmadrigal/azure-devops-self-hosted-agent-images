@@ -1,19 +1,16 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
-# https://learn.microsoft.com/en-us/powershell/scripting/install/powershell-on-arm
 echo "Installing PowerShell..."
 
 apt-get update
-apt-get install -y wget curl tar
+apt-get install -y curl tar
 
 source /etc/os-release
 if [ "$VERSION_ID" = "24.04" ]; then
     apt-get install -y libicu74
-elif [ "$VERSION_ID" = "22.04" ]; then
-    apt-get install -y libicu70
 else
-    apt-get install -y libicu-dev || true
+    apt-get install -y libicu-dev
 fi
 
 ARCH=$(uname -m)
@@ -26,22 +23,18 @@ else
     exit 1
 fi
 
-PS_VERSION=$(curl -sL https://api.github.com/repos/PowerShell/PowerShell/releases/latest | grep '"tag_name"' | sed -E 's/.*"v([^"]+)".*/\1/')
+PS_VERSION="7.5.1"
+PS_INSTALL_DIR="/opt/microsoft/powershell/7"
+PS_TARBALL="powershell-${PS_VERSION}-${PS_ARCH}.tar.gz"
+PS_URL="https://github.com/PowerShell/PowerShell/releases/download/v${PS_VERSION}/${PS_TARBALL}"
 
-if [ -z "$PS_VERSION" ]; then
-    PS_VERSION="7.4.1"
-    echo "WARNING: Could not fetch latest version, falling back to v${PS_VERSION}"
-fi
+echo "Downloading PowerShell ${PS_VERSION}..."
 
-PS_URL="https://github.com/PowerShell/PowerShell/releases/download/v${PS_VERSION}/powershell-${PS_VERSION}-${PS_ARCH}.tar.gz"
-echo "Downloading PowerShell v${PS_VERSION}..."
-
-mkdir -p /opt/microsoft/powershell/7
-curl -L -o /tmp/powershell.tar.gz "$PS_URL"
-tar zxf /tmp/powershell.tar.gz -C /opt/microsoft/powershell/7
+mkdir -p "$PS_INSTALL_DIR"
+curl --retry 3 --retry-delay 2 --retry-connrefused -sL "$PS_URL" -o /tmp/powershell.tar.gz
+tar zxf /tmp/powershell.tar.gz -C "$PS_INSTALL_DIR"
 rm /tmp/powershell.tar.gz
 
-chmod +x /opt/microsoft/powershell/7/pwsh
-ln -sf /opt/microsoft/powershell/7/pwsh /usr/bin/pwsh
-
-echo "PowerShell v${PS_VERSION} installed successfully!"
+chmod +x "$PS_INSTALL_DIR"/pwsh
+ln -sf "$PS_INSTALL_DIR"/pwsh /usr/bin/pwsh
+echo "PowerShell ${PS_VERSION} installed successfully!"
